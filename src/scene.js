@@ -328,8 +328,8 @@ export function createScene(host, onChange) {
     camera.position.set(0, 2.6, distance + 6 * (1 - ease(clamp((t - 2) / 2.6))));
     camera.lookAt(0, 2.1, 0);
     door.visible = t < 4.6;
-    reveals.forEach(({ g, delay }) => g.scale.setScalar(Math.max(0.001, pop(clamp((t - 2.6 - delay) / 0.9)))));
-    const on = clamp((t - 3.8) / 2);
+    reveals.forEach(({ g }) => g.scale.setScalar(1)); // room is already there behind the door
+    const on = 1; // tree lights already on
     for (let i = 0; i < 220; i++) {
       const k = i / 220 < on ? 1.8 + Math.sin(time * 3 + i * 1.7) * 1.2 : 0;
       bulbs.setColorAt(i, color.set(["#ffb545", "#ff4d4d", "#ffe9b0", "#5aa8ff"][i % 4]).multiplyScalar(k));
