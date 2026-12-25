@@ -241,6 +241,24 @@ export function createScene(host, onChange) {
     o.stop(t + length);
   }
 
+  // music: "Jingle Bells" (1857, public domain). [note, beats]
+  const E = 659, F = 698, G = 784, C = 523, D = 587;
+  const TUNE = [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+    [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+    [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+    [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]];
+  const BEAT = 0.27;
+  let loop;
+  function playSong(delay) {
+    let at = delay;
+    TUNE.forEach(([note, beats]) => {
+      tone(note, at, beats * BEAT + 0.25, 0.09);
+      tone(note * 2, at, 0.3, 0.025); // bell shimmer
+      at += beats * BEAT;
+    });
+    loop = setTimeout(() => playSong(0), (at + 1.5) * 1000);
+  }
+
   let distance = 10, knockedAt = null;
   const lit = [false, false, false];
   function resize() {
@@ -303,8 +321,11 @@ export function createScene(host, onChange) {
       audio = new (window.AudioContext || window.webkitAudioContext)();
       [0, 0.35, 0.7].forEach((at) => { tone(110, at, 0.18, 0.7, "triangle"); tone(70, at, 0.25, 0.6); });
       knockedAt = performance.now();
+      playSong(3);
     },
     dispose() {
+      clearTimeout(loop);
+      audio?.close();
       renderer.setAnimationLoop(null);
       removeEventListener("resize", resize);
       renderer.dispose();
