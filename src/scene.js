@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { buildRoom } from "./room.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -46,7 +47,7 @@ export function createScene(host, onChange) {
   scene.background = new THREE.Color("#05070f");
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.18;
+  scene.environmentIntensity = 0.3;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 80);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -74,10 +75,9 @@ export function createScene(host, onChange) {
 
   // room
   mesh(new THREE.PlaneGeometry(30, 30), mat({ map: wood("#5a3319", 6, 6), roughness: 0.5 }), 0, 0, 0).rotation.x = -Math.PI / 2;
-  mesh(new THREE.PlaneGeometry(30, 16), mat({ color: "#4a1f24", roughness: 0.95 }), 0, 8, -3.2);
-  mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.03, 64), mat({ color: "#7d1523", roughness: 1 }), 0, 0.02, 0);
-  scene.add(new THREE.HemisphereLight("#8fa8ff", "#2a140a", 0.35));
-  const moon = new THREE.DirectionalLight("#b8c8ff", 0.8);
+  mesh(new THREE.PlaneGeometry(30, 16), mat({ color: "#9a887a", roughness: 0.95 }), 0, 8, -3.2);
+  scene.add(new THREE.HemisphereLight("#fff0dd", "#3a2015", 0.6));
+  const moon = new THREE.DirectionalLight("#ffe2c0", 1);
   moon.position.set(-4, 7, 5);
   moon.castShadow = true;
   moon.shadow.mapSize.set(1024, 1024);
@@ -85,28 +85,10 @@ export function createScene(host, onChange) {
   moon.shadow.bias = -0.001;
   scene.add(moon);
 
-  // window and snow
-  const sky = texture((g) => {
-    const s = g.createLinearGradient(0, 0, 0, 512);
-    s.addColorStop(0, "#071233"); s.addColorStop(1, "#365a94");
-    g.fillStyle = s; g.fillRect(0, 0, 512, 512);
-    g.fillStyle = "#fff8dc"; g.beginPath(); g.arc(380, 110, 42, 0, 7); g.fill();
-    g.fillStyle = "#dbe6f7"; g.beginPath(); g.moveTo(0, 420);
-    g.quadraticCurveTo(150, 320, 300, 430); g.quadraticCurveTo(420, 370, 512, 410);
-    g.lineTo(512, 512); g.lineTo(0, 512); g.fill();
-  });
-  const win = group(0, -1.15, 3.1, -3.12);
-  mesh(new THREE.PlaneGeometry(1.5, 1.8), new THREE.MeshBasicMaterial({ map: sky }), 0, 0, 0, win);
   const trim = mat({ color: "#e9dfca", roughness: 0.4 });
-  [[0, 0.93, 1.7, 0.12], [0, -0.93, 1.8, 0.14], [-0.78, 0, 0.12, 1.9], [0.78, 0, 0.12, 1.9], [0, 0, 0.05, 1.8], [0, 0, 1.5, 0.05]]
-    .forEach(([x, y, w, h]) => mesh(box(w, h, 0.14), trim, x, y, 0.05, win));
-  const snowPos = new Float32Array(300 * 3).map((_, i) => [rand(-0.73, 0.73), rand(-0.88, 0.88), 0.02][i % 3]);
-  const snowGeo = new THREE.BufferGeometry();
-  snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
-  win.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: "#fff", size: 0.025 })));
 
   // tree
-  const tree = group(0.4, 0.75, 0, -1.4);
+  const tree = group(0.4, 1.65, 0, -1.7);
   mesh(new THREE.CylinderGeometry(0.1, 0.18, 3.6, 12), mat({ color: "#3b2414", roughness: 1 }), 0, 1.8, 0, tree);
   const COUNT = 190, PER = 60;
   const needles = new THREE.InstancedMesh(new THREE.ConeGeometry(0.012, 0.17, 3), mat({ roughness: 0.75 }), COUNT * PER);
@@ -150,7 +132,7 @@ export function createScene(host, onChange) {
   mesh(new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelSize: 0.015, bevelThickness: 0.015 }),
     mat({ color: "#ffd56a", emissive: "#ffb52e", emissiveIntensity: 2.5 }), 0, 4, 0, tree);
   const treeGlow = new THREE.PointLight("#ffb35c", 0, 6);
-  treeGlow.position.set(0.75, 2, 0.1);
+  treeGlow.position.set(1.5, 2, 0);
   scene.add(treeGlow);
 
   // gifts: patterned paper, satin ribbon, looped bow
@@ -179,31 +161,15 @@ export function createScene(host, onChange) {
     });
     mesh(new THREE.SphereGeometry(w * 0.07, 16, 12), satin, 0, h + 0.05, 0, g);
   }
-  gift(0.9, 1.25, 0.2, 0.7, 0.52, "#a50f26", "#f2d68a", "#e8bd55", 0.35);
-  gift(1.1, 0.35, -0.1, 0.52, 0.7, "#0f5a42", "#e9e2cc", "#c9142f", -0.3);
-  gift(1.3, 0.9, 0.85, 0.42, 0.34, "#e9e2cc", "#a50f26", "#12684a", 0.6);
-
-  gift(1.4, -1.15, -1.2, 0.6, 0.6, "#1c3f8f", "#dfe6ee", "#dfe6ee", 0.2);
-  gift(1.5, 1.6, -0.7, 0.46, 0.5, "#d9a62e", "#fff3cf", "#a50f26", -0.5);
-  gift(1.6, 0.1, -0.75, 0.4, 0.36, "#6d1f6b", "#f2d68a", "#e8bd55", 0.7);
-  gift(1.7, 0.3, 0.9, 0.34, 0.26, "#1c3f8f", "#ffffff", "#c9142f", -0.4);
-  gift(1.8, 1.25, 1.1, 0.46, 0.36, "#0f5a42", "#f2d68a", "#e8bd55", 0.15);
-  gift(1.9, -0.25, 1.75, 0.32, 0.3, "#a50f26", "#ffffff", "#e9e2cc", 0.5);
-  gift(2.0, -1.05, 1.7, 0.4, 0.28, "#d9a62e", "#a50f26", "#12684a", -0.25);
-
-  // table and candles
-  const table = group(0.7, -0.85, 0, 0.5);
-  const oak = mat({ map: wood("#7a4a24", 1, 1), roughness: 0.3 });
-  mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.09, 64), oak, 0, 1, 0, table);
-  mesh(new THREE.CylinderGeometry(0.07, 0.11, 1, 24), oak, 0, 0.5, 0, table);
-  mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.07, 48), oak, 0, 0.04, 0, table);
+  // candles on the mantel
+  const table = group(0.8, -0.4, 1.2, -2.5);
   const brass = mat({ color: "#c79a45", metalness: 1, roughness: 0.25, envMap: scene.environment, envMapIntensity: 0.7 });
   const flameGeo = new THREE.LatheGeometry(
     [[0, 0], [0.035, 0.02], [0.048, 0.06], [0.032, 0.12], [0.012, 0.18], [0, 0.22]].map((p) => new THREE.Vector2(...p)), 24);
-  const candles = [[-0.42, 0.62, 0.05], [0, 0.88, -0.15], [0.4, 0.46, 0.12]].map(([x, h, z]) => {
+  const candles = [[-0.3, 0.55, 0], [0, 0.82, -0.08], [0.3, 0.42, 0]].map(([x, h, z]) => {
     mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.05, 32), brass, x, 1.07, z, table);
     mesh(new THREE.CylinderGeometry(0.1, 0.105, h, 32),
-      new THREE.MeshPhysicalMaterial({ color: "#f4e8cc", roughness: 0.45, clearcoat: 0.3, emissive: "#ff8a2a", emissiveIntensity: 0 }),
+      new THREE.MeshPhysicalMaterial({ color: "#a30f22", roughness: 0.45, clearcoat: 0.3, emissive: "#ff8a2a", emissiveIntensity: 0 }),
       x, 1.09 + h / 2, z, table);
     const wax = table.children[table.children.length - 1];
     mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 8), mat({ color: "#1a100a" }), x, 1.12 + h, z, table);
@@ -211,7 +177,7 @@ export function createScene(host, onChange) {
     flame.position.set(x, 1.13 + h, z);
     const light = new THREE.PointLight("#ff9a3c", 0, 9);
     light.position.set(x, 1.3 + h, z + 0.1);
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.38, h + 0.6, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, h + 0.7, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.set(x, 1.25 + h / 2, z);
     table.add(flame, light, hit);
     return { wax, flame, light, hit, level: 0 };
@@ -281,6 +247,8 @@ export function createScene(host, onChange) {
   porch.position.set(0.3, 1.5, 1.5);
   door.add(porch);
 
+  const animateRoom = buildRoom({ V, rand, mat, mesh, box, group, garland, gift, brass });
+
   // sound
   let audio;
   function tone(freq, at, length, volume, type = "sine") {
@@ -333,7 +301,7 @@ export function createScene(host, onChange) {
     composer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    distance = Math.max(8.5, 2 / (Math.tan(Math.PI * 25 / 180) * camera.aspect));
+    distance = Math.max(8.5, 2.15 / (Math.tan(Math.PI * 25 / 180) * camera.aspect));
     door.position.set(0, 2.4, distance + 1);
   }
   resize();
@@ -377,8 +345,7 @@ export function createScene(host, onChange) {
       c.light.intensity = c.level * 2.8 * f;
       c.wax.material.emissiveIntensity = c.level * 0.18;
     });
-    for (let i = 1; i < snowPos.length; i += 3) snowPos[i] = snowPos[i] < -0.88 ? 0.88 : snowPos[i] - 0.003;
-    snowGeo.attributes.position.needsUpdate = true;
+    animateRoom(time);
     composer.render();
   });
 
