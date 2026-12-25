@@ -1,0 +1,43 @@
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body { background: #070b18; color: #f3e9d2; font-family: "Cormorant Garamond", Georgia, serif; }
+
+.stage {
+  height: 100%; max-width: 520px; margin: auto; overflow: hidden;
+  display: flex; flex-direction: column; text-align: center;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+}
+header { min-height: 160px; position: relative; z-index: 1; }
+h1 { font-size: clamp(2.4rem, 11vw, 3.4rem); font-weight: 600; line-height: 1.05; }
+.wish p { font-size: 1.25rem; margin-top: 8px; }
+.hint { font-size: 1.5rem; padding-top: 40px; }
+.wish { animation: rise 1.2s ease both; }
+svg { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+
+.room { filter: brightness(.2); transition: filter 1s; }
+.lit-1 .room { filter: brightness(.55); }
+.lit-2 .room { filter: brightness(.8); }
+.lit-3 .room { filter: brightness(1); }
+.tree-lights, .star { opacity: 0; transition: opacity 1.2s; }
+.lit-2 .tree-lights, .lit-3 .tree-lights, .lit-3 .star { opacity: 1; }
+.star { filter: drop-shadow(0 0 10px #ffd978); }
+
+.candle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.candle:focus-visible { outline: 2px solid #ffd978; }
+.flame { transform-box: fill-box; transform-origin: bottom; animation: flicker .5s infinite alternate; }
+.bulb { animation: twinkle 1.6s infinite alternate; }
+.flake { animation: fall linear infinite; }
+
+footer { min-height: 52px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+button {
+  font: 600 1.1rem "Cormorant Garamond", Georgia, serif; cursor: pointer;
+  padding: 10px 20px; border-radius: 99px; border: 1px solid #e8c372;
+  background: #e8c372; color: #1b1206;
+}
+button.quiet { background: transparent; color: #f3e9d2; }
+
+@keyframes flicker { to { transform: scale(.88, 1.1) rotate(3deg); } }
+@keyframes twinkle { to { opacity: .35; } }
+@keyframes fall { to { transform: translateY(150px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
