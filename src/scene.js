@@ -183,6 +183,14 @@ export function createScene(host, onChange) {
   gift(1.1, 0.35, -0.1, 0.52, 0.7, "#0f5a42", "#e9e2cc", "#c9142f", -0.3);
   gift(1.3, 0.9, 0.85, 0.42, 0.34, "#e9e2cc", "#a50f26", "#12684a", 0.6);
 
+  gift(1.4, -1.15, -1.2, 0.6, 0.6, "#1c3f8f", "#dfe6ee", "#dfe6ee", 0.2);
+  gift(1.5, 1.6, -0.7, 0.46, 0.5, "#d9a62e", "#fff3cf", "#a50f26", -0.5);
+  gift(1.6, 0.1, -0.75, 0.4, 0.36, "#6d1f6b", "#f2d68a", "#e8bd55", 0.7);
+  gift(1.7, 0.3, 0.9, 0.34, 0.26, "#1c3f8f", "#ffffff", "#c9142f", -0.4);
+  gift(1.8, 1.25, 1.1, 0.46, 0.36, "#0f5a42", "#f2d68a", "#e8bd55", 0.15);
+  gift(1.9, -0.25, 1.75, 0.32, 0.3, "#a50f26", "#ffffff", "#e9e2cc", 0.5);
+  gift(2.0, -1.05, 1.7, 0.4, 0.28, "#d9a62e", "#a50f26", "#12684a", -0.25);
+
   // table and candles
   const table = group(0.7, -0.85, 0, 0.5);
   const oak = mat({ map: wood("#7a4a24", 1, 1), roughness: 0.3 });
@@ -212,7 +220,7 @@ export function createScene(host, onChange) {
   // front door
   const door = new THREE.Group();
   scene.add(door);
-  const dark = mat({ map: wood("#3a1c0e", 1, 1), roughness: 0.45 });
+  const dark = mat({ map: wood("#5a1a14", 1, 1), roughness: 0.32 });
   const wallMat = mat({ color: "#141a2b", roughness: 1 });
   [[-5.9, 0, 10, 20], [5.9, 0, 10, 20], [0, 6.9, 1.8, 10], [0, -6.9, 1.8, 10]]
     .forEach(([x, y, w, h]) => mesh(new THREE.PlaneGeometry(w, h), wallMat, x, y, 0, door));
@@ -220,10 +228,55 @@ export function createScene(host, onChange) {
   hinge.position.x = -0.9;
   door.add(hinge);
   mesh(box(1.8, 3.8, 0.12), dark, 0.9, 0, 0, hinge);
-  [[0.45, 0.85], [1.35, 0.85], [0.45, -0.85], [1.35, -0.85]].forEach(([x, y]) => mesh(box(0.65, 1.35, 0.07, 0.03), dark, x, y, 0.08, hinge));
-  mesh(new THREE.SphereGeometry(0.07, 24, 16), brass, 1.55, -0.1, 0.18, hinge);
-  mesh(new THREE.TorusGeometry(0.34, 0.09, 12, 40), mat({ color: "#1d5c34", roughness: 0.9 }), 0.9, 0.75, 0.2, hinge);
-  mesh(box(0.22, 0.12, 0.08), mat({ color: "#b3122a" }), 0.9, 0.4, 0.3, hinge);
+  [[0.48, 0.9], [1.32, 0.9], [0.48, -0.95], [1.32, -0.95]].forEach(([x, y]) => {
+    mesh(box(0.54, 1.3, 0.05), dark, x, y, 0.07, hinge);
+    [-0.32, 0.32].forEach((dx) => mesh(box(0.06, 1.46, 0.09), dark, x + dx, y, 0.08, hinge));
+    [-0.7, 0.7].forEach((dy) => mesh(box(0.7, 0.06, 0.09), dark, x, y + dy, 0.08, hinge));
+  });
+  mesh(new THREE.SphereGeometry(0.07, 24, 16), brass, 1.6, -0.15, 0.18, hinge);
+  mesh(new THREE.TorusGeometry(0.11, 0.022, 12, 32), brass, 0.9, -0.12, 0.16, hinge);
+  [-1, 1].forEach((x) => mesh(box(0.1, 3.95, 0.2), trim, x * 0.97, 0, 0.02, door));
+  mesh(box(2.04, 0.1, 0.2), trim, 0, 1.96, 0.02, door);
+
+  const glows = ["#ffb545", "#ff4d4d", "#ffe9b0"].map((c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.5) }));
+  const bulbGeo = new THREE.SphereGeometry(0.018, 8, 8), ballGeo = new THREE.SphereGeometry(0.055, 20, 14);
+  // fir garland along any path, with lights and baubles
+  function garland(curve, parent, count, thick) {
+    const fir = new THREE.InstancedMesh(new THREE.ConeGeometry(0.008, 0.13, 3), mat({ roughness: 0.75 }), count);
+    for (let i = 0; i < count; i++) {
+      dummy.position.copy(curve.getPointAt(i / count)).add(V(rand(-thick, thick), rand(-thick, thick), rand(-thick, thick)));
+      dummy.quaternion.setFromUnitVectors(up, V(rand(-1, 1), rand(-1, 1), rand(-0.4, 1)).normalize());
+      dummy.updateMatrix();
+      fir.setMatrixAt(i, dummy.matrix);
+      fir.setColorAt(i, color.setHSL(rand(0.34, 0.41), 0.6, rand(0.08, 0.22)));
+    }
+    parent.add(fir);
+    const n = Math.round(curve.getLength() * 9);
+    for (let i = 0; i < n; i++) {
+      const at = curve.getPointAt((i + 0.5) / n);
+      mesh(bulbGeo, glows[i % 3], at.x + rand(-0.05, 0.05), at.y + rand(-0.05, 0.05), at.z + thick + 0.03, parent);
+      if (i % 3 === 0) mesh(ballGeo, baubles[(i / 3) % 2], at.x, at.y, at.z + thick, parent);
+    }
+  }
+  function bow(x, y, z, parent) {
+    const red = new THREE.MeshPhysicalMaterial({ color: "#b80f2b", roughness: 0.35, clearcoat: 1 });
+    [-1, 1].forEach((side) => {
+      const loop = mesh(new THREE.TorusGeometry(0.11, 0.038, 10, 32), red, x + side * 0.11, y, z, parent);
+      loop.scale.y = 0.6;
+      loop.rotation.z = side * 0.3;
+      mesh(box(0.08, 0.32, 0.02), red, x + side * 0.07, y - 0.18, z, parent).rotation.z = side * 0.35;
+    });
+    mesh(new THREE.SphereGeometry(0.055, 16, 12), red, x, y, z + 0.02, parent);
+  }
+  const frame = new THREE.CurvePath();
+  const corners = [V(-0.95, -1.9, 0.16), V(-0.95, 1.9, 0.16), V(0.95, 1.9, 0.16), V(0.95, -1.9, 0.16)];
+  for (let i = 0; i < 3; i++) frame.add(new THREE.LineCurve3(corners[i], corners[i + 1]));
+  garland(frame, door, 4200, 0.07);
+  const ring = new THREE.CatmullRomCurve3([...Array(16)].map((_, i) =>
+    V(0.9 + Math.cos((i / 16) * Math.PI * 2) * 0.38, 0.75 + Math.sin((i / 16) * Math.PI * 2) * 0.38, 0.19)), true);
+  garland(ring, hinge, 1800, 0.075);
+  bow(0.9, 0.36, 0.34, hinge);
+  bow(0, 1.86, 0.34, door);
   const porch = new THREE.PointLight("#ffc98a", 7, 7);
   porch.position.set(0.3, 1.5, 1.5);
   door.add(porch);
@@ -248,8 +301,21 @@ export function createScene(host, onChange) {
     [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
     [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]];
   const BEAT = 0.27;
-  let loop;
+  let loop, songStart = 0;
+  // candles ring notes from the chord the carol is playing, on the beat
+  function candleChime(i, on) {
+    const length = TUNE.reduce((sum, n) => sum + n[1], 0) * BEAT + 1.5;
+    const since = Math.max(0, audio.currentTime - songStart);
+    const wait = audio.currentTime < songStart ? 0 : BEAT - (since % BEAT);
+    let beat = ((since + wait) % length) / BEAT;
+    const playing = TUNE.find((n) => (beat -= n[1]) < 0)?.[0] ?? C;
+    const chord = playing === F ? [698, 880, 1047] : playing === D ? [784, 988, 1175] : [1047, 1319, 1568];
+    const note = chord[i] * (on ? 1 : 0.5);
+    tone(note, wait, 1.4, on ? 0.1 : 0.05);
+    tone(note * 2, wait, 0.5, 0.02);
+  }
   function playSong(delay) {
+    songStart = audio.currentTime + delay;
     let at = delay;
     TUNE.forEach(([note, beats]) => {
       tone(note, at, beats * BEAT + 0.25, 0.09);
@@ -282,7 +348,7 @@ export function createScene(host, onChange) {
     if (!found) return;
     const i = candles.findIndex((c) => c.hit === found.object);
     lit[i] = !lit[i];
-    tone(lit[i] ? [523, 659, 784][i] : 220, 0, 1.2, 0.12);
+    candleChime(i, lit[i]);
     onChange([...lit]);
   }
   renderer.domElement.addEventListener("pointerup", tap);
